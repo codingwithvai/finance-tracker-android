@@ -5,13 +5,17 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.financetracker.data.Transaction
 import com.example.financetracker.data.TransactionRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class FinanceViewModel(private val repository: TransactionRepository) : ViewModel() {
+@HiltViewModel
+class FinanceViewModel @Inject constructor(private val repository: TransactionRepository) :
+    ViewModel() {
 
     val transactions: StateFlow<List<Transaction>> = repository.getAllTransactions()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -44,15 +48,5 @@ class FinanceViewModel(private val repository: TransactionRepository) : ViewMode
         viewModelScope.launch {
             repository.deleteTransaction(transaction)
         }
-    }
-}
-
-class FinanceViewModelFactory(private val repository: TransactionRepository) : ViewModelProvider.Factory {
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        if (modelClass.isAssignableFrom(FinanceViewModel::class.java)) {
-            @Suppress("UNCHECKED_CAST")
-            return FinanceViewModel(repository) as T
-        }
-        throw IllegalArgumentException("Unknown ViewModel class")
     }
 }

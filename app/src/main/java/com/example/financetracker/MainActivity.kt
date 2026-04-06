@@ -30,11 +30,11 @@ import com.example.financetracker.data.Transaction
 import com.example.financetracker.data.TransactionRepository
 import com.example.financetracker.ui.*
 import com.example.financetracker.ui.theme.FinanceTrackerTheme
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    private val database by lazy { AppDatabase.getDatabase(this) }
-    private val repository by lazy { TransactionRepository(database.transactionDao()) }
-    private val viewModel: FinanceViewModel by viewModels { FinanceViewModelFactory(repository) }
+    private val viewModel: FinanceViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
