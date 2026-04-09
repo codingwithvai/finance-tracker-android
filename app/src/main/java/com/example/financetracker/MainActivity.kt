@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +29,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.financetracker.data.AppDatabase
 import com.example.financetracker.data.Transaction
 import com.example.financetracker.data.TransactionRepository
+import com.example.financetracker.presentation.state.TransactionUiState
 import com.example.financetracker.ui.*
 import com.example.financetracker.ui.theme.FinanceTrackerTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -45,18 +47,31 @@ class MainActivity : ComponentActivity() {
                 
                 NavHost(navController = navController, startDestination = "home") {
                     composable("home") {
-                        val transactions by viewModel.transactions.collectAsState()
-                        val income by viewModel.totalIncome.collectAsState()
-                        val expense by viewModel.totalExpense.collectAsState()
-                        val balance by viewModel.totalBalance.collectAsState()
+                      val state by viewModel.uiState.collectAsState()
 
-                        HomeScreen(
-                            transactions = transactions,
-                            income = income,
-                            expense = expense,
-                            balance = balance,
-                            onAddClick = { navController.navigate("add_transaction") }
-                        )
+                        when (val currentState = state) {
+                            is TransactionUiState.Loading -> {
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator()
+                                }
+                            }
+
+                            is TransactionUiState.Success -> {
+                                HomeScreen(
+                                    transactions = currentState.transactions,
+                                    income = currentState.totalIncome,
+                                    expense = currentState.totalExpense,
+                                    balance = currentState.totalBalance,
+                                    onAddClick = { navController.navigate("add_transaction") }
+                                )
+                            }
+
+                            is TransactionUiState.Error -> {
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Text("Error: ${currentState.message}")
+                                }
+                            }
+                        }
                     }
                     composable("add_transaction") {
                         AddTransactionScreen(

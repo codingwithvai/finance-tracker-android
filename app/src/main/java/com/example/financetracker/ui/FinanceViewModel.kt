@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.financetracker.data.Transaction
 import com.example.financetracker.data.TransactionRepository
+import com.example.financetracker.presentation.state.TransactionUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -17,20 +19,33 @@ import javax.inject.Inject
 class FinanceViewModel @Inject constructor(private val repository: TransactionRepository) :
     ViewModel() {
 
-    val transactions: StateFlow<List<Transaction>> = repository.getAllTransactions()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val _uiState = MutableStateFlow<TransactionUiState>(TransactionUiState.Loading)
+    val uiState: StateFlow<TransactionUiState> = _uiState
 
-    val totalIncome: StateFlow<Double> = repository.getTotalIncome()
-        .map { it ?: 0.0 }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
+    init {
+        loadData()
+    }
 
-    val totalExpense: StateFlow<Double> = repository.getTotalExpense()
-        .map { it ?: 0.0 }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
+    fun loadData() {
+        viewModelScope.launch {
+            try {
+                repository.getAllTransactions().collect { list ->
+                    val income = list.filter { it.amount > 0 }.sumOf { it.amount }
+                    val expense = list.filter { it.amount < 0 }.sumOf { it.amount }
+                    val balance = list.sumOf { it.amount }
 
-    val totalBalance: StateFlow<Double> = repository.getAllTransactions()
-        .map { list -> list.sumOf { it.amount } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
+                    _uiState.value = TransactionUiState.Success(
+                        transactions = list,
+                        totalIncome = income,
+                        totalExpense = expense,
+                        totalBalance = balance
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.value = TransactionUiState.Error(e.message ?: "Something went wrong")
+            }
+        }
+    }
 
     fun addTransaction(name: String, amount: Double, type: String, category: String) {
         viewModelScope.launch {
